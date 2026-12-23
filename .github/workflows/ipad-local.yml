@@ -2,6 +2,15 @@ name: Blockyees Local (unsigned IPA for personal signing)
 on:
   workflow_dispatch:
     inputs:
+      mac_image:
+        description: "Standard GitHub-hosted Mac for cross-compiling the iPad app"
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-26-intel
+          - macos-15
+          - macos-15-intel
       upload_ipa:
         description: "Allow unsigned IPA download from this public repository for one day"
         type: boolean
@@ -10,7 +19,7 @@ permissions:
   contents: read
 jobs:
   local-ipad:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.mac_image }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
