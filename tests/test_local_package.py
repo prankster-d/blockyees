@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import zipfile
 
-from scripts.package_local import package
+from scripts.package_local import check_public_content, package
 
 
 class LocalPackageTests(unittest.TestCase):
@@ -66,3 +66,18 @@ class LocalPackageTests(unittest.TestCase):
         (self.app / "_CodeSignature").mkdir()
         with self.assertRaises(ValueError):
             self.pack()
+
+    def test_private_content_is_not_logged_or_packaged(self):
+        marker = b"fixture@example.invalid"
+        (self.app / "BlockyeesLocal").write_bytes(marker)
+        with self.assertRaises(ValueError) as error:
+            self.pack()
+        self.assertNotIn(marker.decode(), str(error.exception))
+        self.assertFalse(self.output.exists())
+
+    def test_public_content_guard(self):
+        check_public_content(b"/Users/runner/work/Blockyees")
+        for data in (b"/Users/fixture/Documents", b"com.apple.developer.icloud-services",
+                     b"api_key=" + b"x" * 12):
+            with self.assertRaises(ValueError):
+                check_public_content(data)

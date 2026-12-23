@@ -7,6 +7,22 @@ import stat
 import zipfile
 
 
+def check_public_content(data):
+    # Inspect the bytes that will actually be archived. Never log matching data.
+    patterns = (
+        rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        rb"(?:github_pat_|gh[pousr]_|sk-proj-)[a-zA-Z0-9_-]{20,}",
+        rb"AKIA[A-Z0-9]{16}",
+        rb"(?:password|api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*\S{6,}",
+        rb"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}",
+        rb"/Users/(?!runner/|Shared/)[^/\x00]+/|[A-Z]:\\Users\\",
+        rb"iCloud\.app\.blockyees\.notebooks|com\.apple\.developer\.(?:icloud|ubiquity)-",
+    )
+    for pattern in patterns:
+        if re.search(pattern, data, re.IGNORECASE):
+            raise ValueError("Potential private data or iCloud configuration in local build")
+
+
 def package(app, output):
     if app.name != "BlockyeesLocal.app" or app.is_symlink():
         raise ValueError("Expected BlockyeesLocal.app")
@@ -38,6 +54,9 @@ def package(app, output):
     executable = app / expected["CFBundleExecutable"]
     if not executable.is_file() or not executable.stat().st_size:
         raise ValueError("Missing executable")
+    contents = {file: file.read_bytes() for file in files}
+    for data in contents.values():
+        check_public_content(data)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as archive:
         for file in files:
@@ -46,7 +65,7 @@ def package(app, output):
             if file == executable:
                 entry.create_system = 3
                 entry.external_attr = (stat.S_IFREG | 0o755) << 16
-            archive.writestr(entry, file.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+            archive.writestr(entry, contents[file], compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(output) as archive:
         binary = archive.getinfo("Payload/BlockyeesLocal.app/BlockyeesLocal")
         if not (binary.external_attr >> 16) & stat.S_IXUSR or archive.testzip():
