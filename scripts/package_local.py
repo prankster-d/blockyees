@@ -11,16 +11,19 @@ def check_public_content(data):
     # Inspect the bytes that will actually be archived. Never log matching data.
     patterns = (
         rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
-        rb"(?:github_pat_|gh[pousr]_|sk-proj-)[a-zA-Z0-9_-]{20,}",
+        # Token prefixes are case-sensitive. Swift symbols can contain "gHr_".
+        rb"(?-i:github_pat_|gh[pousr]_|sk-proj-)[a-zA-Z0-9_-]{20,}",
         rb"AKIA[A-Z0-9]{16}",
         rb"(?:password|api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*\S{6,}",
-        rb"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}",
         rb"/Users/(?!runner/|Shared/)[^/\x00]+/|[A-Z]:\\Users\\",
         rb"iCloud\.app\.blockyees\.notebooks|com\.apple\.developer\.(?:icloud|ubiquity)-",
     )
-    for pattern in patterns:
+    for index, pattern in enumerate(patterns, start=1):
         if re.search(pattern, data, re.IGNORECASE):
-            raise ValueError("Potential private data or iCloud configuration in local build")
+            raise ValueError(f"Local build content check failed (rule {index})")
+    for match in re.finditer(rb"[a-z0-9._%+-]{1,64}@[a-z0-9.-]+\.[a-z]{2,}", data, re.I):
+        if not re.fullmatch(rb"AppIcon[0-9]+x[0-9]+@[123]x\.png", match.group()):
+            raise ValueError("Potential email address in local build")
 
 
 def package(app, output):

@@ -81,3 +81,11 @@ class LocalPackageTests(unittest.TestCase):
                      b"api_key=" + b"x" * 12):
             with self.assertRaises(ValueError):
                 check_public_content(data)
+
+    def test_swift_symbols_and_icon_names_are_not_credentials(self):
+        check_public_content(b"gHr_" + b"x" * 48)
+        check_public_content(b"AppIcon60x60@2x.png")
+        for marker in (b"ghr_" + b"x" * 48, b"fixture@2x.png",
+                       b"AppIcon60x60@2x.png.invalid", b"AppIcon60x60@2x.png\0fixture@example.invalid"):
+            with self.assertRaises(ValueError):
+                check_public_content(marker)
