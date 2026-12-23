@@ -9,6 +9,12 @@ xcuserdata/
 !.env.example
 *.p12
 *.p8
+*.pem
+*.key
+*.pfx
+*.provisionprofile
+*.xcresult/
+__pycache__/
 *.mobileprovision
 *.ipa
 *.xcarchive/

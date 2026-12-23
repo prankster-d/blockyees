@@ -1,0 +1,29 @@
+name: iPad device SDK (unsigned, not installable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate project and build Release for physical hardware
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project Blockyees.xcodeproj -scheme Blockyees \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO
+      - name: Verify platform and declared iCloud configuration (no signing)
+        run: |
+          app=build/device/Build/Products/Release-iphoneos/Blockyees.app
+          xcrun lipo -verify_arch arm64 "$app/Blockyees"
+          python3 scripts/check_ipad.py --unsigned-app "$app"
+          echo "Release iphoneos arm64 for $GITHUB_SHA compiled without signing. No IPA. Not installable." >> "$GITHUB_STEP_SUMMARY"
