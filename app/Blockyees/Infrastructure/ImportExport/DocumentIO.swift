@@ -3,7 +3,11 @@ import UniformTypeIdentifiers
 import PDFKit
 
 extension UTType {
+    #if BLOCKYEES_LOCAL
+    static let blockyees = UTType(importedAs: "app.blockyees.notebook", conformingTo: .data)
+    #else
     static let blockyees = UTType(exportedAs: "app.blockyees.notebook", conformingTo: .data)
+    #endif
 }
 
 struct NotebookDocument: FileDocument {

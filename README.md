@@ -31,7 +31,7 @@ open Blockyees.xcodeproj
 
 Для симулятора выбери iPad Simulator. Отдельная проверка Release для iPhoneOS в Actions выполняется без подписи и не создаёт устанавливаемый IPA.
 
-Для физического iPad см. [подпись на Mac и установка с Windows](docs/IPAD.md). Секреты в репозиторий не добавляются.
+Для бесплатного личного теста см. [Blockyees Local без iCloud](docs/LOCAL-IPAD.md). Для полной версии см. [подпись на Mac и установка с Windows](docs/IPAD.md). Секреты в репозиторий не добавляются.
 
 ## Документация
 

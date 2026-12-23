@@ -38,7 +38,12 @@ struct LibraryView: View {
                     Button { showNewFolder = true } label: { Label("Новая папка", systemImage: "folder.badge.plus") }
                         .accessibilityIdentifier("newFolder")
                 }
-            }.navigationTitle("Blockyees")
+            }
+            #if BLOCKYEES_LOCAL
+            .navigationTitle("Blockyees Local")
+            #else
+            .navigationTitle("Blockyees")
+            #endif
                 .safeAreaInset(edge: .bottom) {
                     Button { settings = true } label: {
                         Label("Настройки", systemImage: "gearshape").frame(maxWidth: .infinity, alignment: .leading).padding()
@@ -186,6 +191,11 @@ struct AppSettingsView: View {
                         Text("Системная").tag("system"); Text("Светлая").tag("light"); Text("Тёмная").tag("dark")
                     }
                 }
+                #if BLOCKYEES_LOCAL
+                Section("На этом iPad") {
+                    Text("Тестовая библиотека хранится отдельно, без синхронизации. Перед удалением приложения экспортируй нужные блокноты в Файлы.").font(.footnote)
+                }
+                #else
                 Section("iCloud") {
                     Toggle("Синхронизация", isOn: $store.cloudEnabled)
                         .onChange(of: store.cloudEnabled) { _, enabled in if enabled { Task { await store.synchronize() } } }
@@ -194,6 +204,7 @@ struct AppSettingsView: View {
                         .disabled(!store.cloudEnabled || store.isSyncing)
                     Text("При одновременных изменениях сохраняются обе версии блокнота. Конфликтующая копия появится в библиотеке.").font(.footnote)
                 }
+                #endif
                 Section("Файлы") {
                     Text("Формат .blockyees сохраняет слои и штрихи. Изображения и PDF импортируются как изображения страниц. Для редактируемой резервной копии используй экспорт блокнота.").font(.footnote)
                     Button("Повторить сохранение") { store.retrySave() }

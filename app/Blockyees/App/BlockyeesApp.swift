@@ -13,6 +13,7 @@ struct BlockyeesApp: App {
                 .tint(.teal)
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
                 .task { await store.load() }
+                #if !BLOCKYEES_LOCAL
                 .task {
                     while !Task.isCancelled {
                         do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
@@ -23,6 +24,7 @@ struct BlockyeesApp: App {
                     do { store.addImported(try DocumentIO.importNotebook(at: url), folder: nil) }
                     catch { store.errorMessage = error.localizedDescription }
                 }
+                #endif
                 .alert("Не удалось выполнить действие", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
                     Button("Понятно") { store.errorMessage = nil }
                 } message: { Text(store.errorMessage ?? "") }

@@ -2,6 +2,7 @@
 .build/
 DerivedData/
 build/
+build-local.*/
 xcuserdata/
 *.xcuserstate
 .env
@@ -19,6 +20,8 @@ __pycache__/
 *.ipa
 *.xcarchive/
 Blockyees.xcodeproj/
+BlockyeesLocal.xcodeproj/
+config/Local-Info.plist
 TestResults.xcresult/
 test-images/
 build.log

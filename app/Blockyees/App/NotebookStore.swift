@@ -7,24 +7,38 @@ final class NotebookStore: ObservableObject {
     @Published var isLoading = true
     @Published var errorMessage: String?
     @Published var pageClipboard: NotebookPage?
+    #if !BLOCKYEES_LOCAL
     @Published var syncMessage = "На устройстве"
     @Published private(set) var isSyncing = false
+    #endif
     @Published private(set) var pendingWrites = 0
+    #if !BLOCKYEES_LOCAL
     @Published var cloudEnabled: Bool {
         didSet { UserDefaults.standard.set(cloudEnabled, forKey: "cloudEnabled") }
     }
+    #endif
     let repository: NotebookRepository
+    #if !BLOCKYEES_LOCAL
     private let cloud = CloudDrive()
+    #endif
     private var loaded = false
     private var saveTask: Task<Void, Never>?
+    #if !BLOCKYEES_LOCAL
     private var syncTask: Task<Void, Never>?
+    #endif
     var isEditorOpen = false
 
     init() {
         let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            #if BLOCKYEES_LOCAL
+            .appendingPathComponent("BlockyeesLocal", isDirectory: true)
+            #else
             .appendingPathComponent("Blockyees", isDirectory: true)
+            #endif
         repository = NotebookRepository(root: root)
+        #if !BLOCKYEES_LOCAL
         cloudEnabled = UserDefaults.standard.bool(forKey: "cloudEnabled")
+        #endif
     }
 
     var visibleNotebooks: [Notebook] {
@@ -44,7 +58,9 @@ final class NotebookStore: ObservableObject {
             if !warnings.isEmpty { errorMessage = warnings.joined(separator: "\n") }
         } catch { errorMessage = error.localizedDescription }
         isLoading = false
+        #if !BLOCKYEES_LOCAL
         if cloudEnabled { await synchronize() }
+        #endif
     }
 
     @discardableResult
@@ -98,6 +114,7 @@ final class NotebookStore: ObservableObject {
     }
 
     func synchronize() async {
+        #if !BLOCKYEES_LOCAL
         guard cloudEnabled, !isSyncing, !isLoading, !isEditorOpen else { return }
         isSyncing = true; syncMessage = "Синхронизация…"
         await saveTask?.value
@@ -126,6 +143,7 @@ final class NotebookStore: ObservableObject {
             syncMessage = "Синхронизировано с iCloud"
         } catch { syncMessage = error.localizedDescription }
         isSyncing = false
+        #endif
     }
 
     private func recoverFolder(from note: Notebook) {
@@ -165,11 +183,13 @@ final class NotebookStore: ObservableObject {
     func flush() async { await saveTask?.value }
 
     private func queueSync() {
+        #if !BLOCKYEES_LOCAL
         guard cloudEnabled else { return }
         syncTask?.cancel()
         syncTask = Task {
             do { try await Task.sleep(nanoseconds: 3_000_000_000) } catch { return }
             await synchronize()
         }
+        #endif
     }
 }
